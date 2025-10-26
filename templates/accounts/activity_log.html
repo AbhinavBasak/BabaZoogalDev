@@ -1,0 +1,75 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Activity Log{% endblock %}
+
+{% block account_content %}
+<div class="account-card" style="margin-bottom: var(--spacing-2xl);">
+    <div class="account-header" style="margin-bottom: var(--spacing-xl);">
+        <div class="account-logo">📝</div>
+        <h1 class="account-title">Recent account activity</h1>
+        <p class="account-subtitle">Track logins, profile updates, search actions, and more.</p>
+    </div>
+
+    <form method="get" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: var(--spacing-xl);">
+        <div class="form-group">
+            <label class="form-label" for="activity-type">Filter by type</label>
+            <select id="activity-type" name="type" class="form-select" onchange="this.form.submit()">
+                <option value="" {% if not request.GET.type %}selected{% endif %}>All activity</option>
+                <option value="login" {% if request.GET.type == 'login' %}selected{% endif %}>Logins</option>
+                <option value="logout" {% if request.GET.type == 'logout' %}selected{% endif %}>Logouts</option>
+                <option value="profile_update" {% if request.GET.type == 'profile_update' %}selected{% endif %}>Profile updates</option>
+                <option value="password_change" {% if request.GET.type == 'password_change' %}selected{% endif %}>Password changes</option>
+                <option value="search" {% if request.GET.type == 'search' %}selected{% endif %}>Search events</option>
+                <option value="email_sent" {% if request.GET.type == 'email_sent' %}selected{% endif %}>Emails sent</option>
+                <option value="file_upload" {% if request.GET.type == 'file_upload' %}selected{% endif %}>File uploads</option>
+            </select>
+        </div>
+        <div class="form-group" style="align-self: end;">
+            <a class="btn btn-secondary" href="{% url 'accounts:activity_log' %}" style="width: max-content;">Reset filters</a>
+        </div>
+    </form>
+
+    {% if activities %}
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 160px;">When</th>
+                    <th>Activity</th>
+                    <th style="width: 160px;">Type</th>
+                    <th style="width: 180px;">IP address</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for activity in activities %}
+                <tr>
+                    <td>
+                        <div style="color: var(--text-primary); font-weight: 500;">{{ activity.created_at|date:"M j, Y" }}</div>
+                        <div style="color: var(--text-muted); font-size: 12px;">{{ activity.created_at|time:"H:i" }}</div>
+                    </td>
+                    <td>
+                        <div style="color: var(--text-primary); font-weight: 500;">{{ activity.description|default:"Activity" }}</div>
+                        {% if activity.user_agent %}
+                            <div style="color: var(--text-muted); font-size: 12px; margin-top: 4px;">{{ activity.user_agent|truncatechars:80 }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-info" style="text-transform: capitalize;">{{ activity.activity_type|default:"other" }}</span>
+                    </td>
+                    <td style="color: var(--text-secondary);">{{ activity.ip_address|default:"Unknown" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: var(--spacing-2xl); color: var(--text-muted);">
+        <div style="font-size: 48px; margin-bottom: var(--spacing-lg); opacity: 0.3;">📭</div>
+        <h2 style="color: var(--text-primary); font-size: 22px; font-weight: 600; margin-bottom: var(--spacing-sm);">No activity logged yet</h2>
+        <p style="color: var(--text-secondary); max-width: 420px; margin: 0 auto;">
+            Activity will appear here once you sign in, update your profile, run searches, send mail, or manage your files.
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

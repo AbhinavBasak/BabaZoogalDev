@@ -1,0 +1,104 @@
+{% extends 'babamail/base.html' %}
+
+{% block title %}Sent - BabaMail{% endblock %}
+
+{% block content %}
+<div class="mail-header">
+    <h2 style="color: white; margin: 0; font-size: 20px;">Sent Mail</h2>
+</div>
+
+<div class="mail-list">
+    {% if emails %}
+        {% for email in emails %}
+        <a href="{% url 'babamail:view_email' email.message_id %}" class="email-item">
+            <input type="checkbox" class="email-checkbox" onclick="event.preventDefault(); event.stopPropagation();">
+            
+            <span class="email-star {% if email.is_starred %}starred{% endif %}" onclick="event.preventDefault(); event.stopPropagation(); toggleStar('{{ email.message_id }}', this);">
+                {% if email.is_starred %}★{% else %}☆{% endif %}
+            </span>
+            
+            <div class="email-sender">
+                To: {% for recipient in email.recipients.all %}{{ recipient.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            </div>
+            
+            <div class="email-subject">
+                {{ email.subject }}
+                <span class="email-snippet">- {{ email.body|truncatewords:10|striptags }}</span>
+            </div>
+            
+            {% if email.attachments.count %}
+            <span class="email-attachment">📎</span>
+            {% endif %}
+            
+            <div class="email-date">
+                {% if email.sent_at.date == today %}
+                    {{ email.sent_at|date:"g:i A" }}
+                {% elif email.sent_at.year == today.year %}
+                    {{ email.sent_at|date:"M j" }}
+                {% else %}
+                    {{ email.sent_at|date:"M j, Y" }}
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+        
+        {% if emails.has_other_pages %}
+        <div class="pagination">
+            {% if emails.has_previous %}
+                <a href="?page=1">« First</a>
+                <a href="?page={{ emails.previous_page_number }}">‹ Previous</a>
+            {% endif %}
+            
+            <span class="current">Page {{ emails.number }} of {{ emails.paginator.num_pages }}</span>
+            
+            {% if emails.has_next %}
+                <a href="?page={{ emails.next_page_number }}">Next ›</a>
+                <a href="?page={{ emails.paginator.num_pages }}">Last »</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+            </svg>
+            <h3 style="color: rgba(255, 255, 255, 0.6); margin: 0;">No sent emails</h3>
+            <p>Emails you send will appear here</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleStar(messageId, element) {
+    const isStarred = element.classList.contains('starred');
+    
+    fetch('{% url "babamail:api_star" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            message_id: messageId,
+            is_starred: !isStarred
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (isStarred) {
+                element.classList.remove('starred');
+                element.textContent = '☆';
+            } else {
+                element.classList.add('starred');
+                element.textContent = '★';
+            }
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+const today = new Date();
+</script>
+{% endblock %}

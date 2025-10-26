@@ -1,0 +1,40 @@
+{% extends 'babamail/base.html' %}
+
+{% block title %}Drafts - BabaMail{% endblock %}
+
+{% block content %}
+<div class="mail-header">
+    <h2 style="color: white; margin: 0; font-size: 20px;">Drafts</h2>
+</div>
+
+<div class="mail-list">
+    {% if emails %}
+        {% for email in emails %}
+        <a href="{% url 'babamail:compose' %}?draft={{ email.message_id }}" class="email-item">
+            <input type="checkbox" class="email-checkbox" onclick="event.preventDefault(); event.stopPropagation();">
+            
+            <div class="email-sender">
+                Draft
+            </div>
+            
+            <div class="email-subject">
+                {{ email.subject|default:"(No Subject)" }}
+                <span class="email-snippet">- {{ email.body|truncatewords:10|striptags }}</span>
+            </div>
+            
+            <div class="email-date">
+                {{ email.created_at|date:"M j, g:i A" }}
+            </div>
+        </a>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+            </svg>
+            <h3 style="color: rgba(255, 255, 255, 0.6); margin: 0;">No drafts</h3>
+            <p>Your email drafts will appear here</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

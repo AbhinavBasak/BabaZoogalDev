@@ -1,0 +1,335 @@
+{% extends 'search/base.html' %}
+
+{% block title %}BabaZoogaldev - Local Network Search{% endblock %}
+
+{% block content %}
+<div class="text-center" style="padding: var(--spacing-3xl) 0;">
+    <!-- Hero Section -->
+    <div class="mb-xl">
+        <div style="display: flex; justify-content: flex-end; gap: 16px; padding: 0 24px; margin-bottom: 24px;">
+            {% if user.is_authenticated %}
+            <a href="{% url 'babamail:inbox' %}" class="service-icon" title="BabaMail">
+                <i class="fas fa-envelope"></i>
+            </a>
+            <a href="{% url 'babamegh:home' %}" class="service-icon" title="BabaMegh Drive">
+                <i class="fas fa-cloud"></i>
+            </a>
+            <a href="{% url 'accounts:dashboard' %}" class="service-icon" title="Account">
+                <i class="fas fa-user-circle"></i>
+            </a>
+            {% else %}
+            <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-secondary">
+                <i class="fas fa-sign-in-alt"></i> Sign In
+            </a>
+            {% endif %}
+        </div>
+        
+        <h1 style="font-size: 48px; font-weight: 300; color: var(--text-primary); margin-bottom: var(--spacing-lg); letter-spacing: -1px;">
+            <i class="fas fa-search" style="color: var(--accent-primary); margin-right: var(--spacing-md);"></i>
+            BabaZoogaldev
+        </h1>
+        <p style="font-size: 18px; color: var(--text-secondary); margin-bottom: var(--spacing-2xl); max-width: 600px; margin-left: auto; margin-right: auto; line-height: 1.6;">
+            Privacy-focused search for your local network. No tracking, no ads, just results from your own devices and services.
+        </p>
+
+        <!-- Search Form -->
+    <form action="{% url 'search:local-search-view' %}" method="get" class="mb-xl">
+            <div class="search-container">
+                <input 
+                    type="text" 
+                    name="q" 
+                    class="search-input" 
+                    placeholder="Search your local network..."
+                    autofocus 
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Search query"
+                >
+                <button type="submit" class="search-button" aria-label="Search">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-grid" style="max-width: 900px; margin: 0 auto;">
+        <div class="stat-card">
+            <i class="fas fa-file-alt" style="font-size: 24px; color: var(--accent-primary); margin-bottom: var(--spacing-sm);"></i>
+            <div class="stat-number">{{ total_pages|default:0 }}</div>
+            <div class="stat-label">Pages Indexed</div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-globe" style="font-size: 24px; color: var(--accent-secondary); margin-bottom: var(--spacing-sm);"></i>
+            <div class="stat-number">{{ total_websites|default:0 }}</div>
+            <div class="stat-label">Websites Discovered</div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-sync-alt" style="font-size: 24px; color: var(--accent-info); margin-bottom: var(--spacing-sm);"></i>
+            <div class="stat-number">
+                {% if recent_crawls %}{{ recent_crawls|length }}{% else %}0{% endif %}
+            </div>
+            <div class="stat-label">Recent Crawls</div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-clock" style="font-size: 24px; color: var(--accent-warning); margin-bottom: var(--spacing-sm);"></i>
+            <div class="stat-number" id="uptime">0</div>
+            <div class="stat-label">System Uptime</div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="mt-xl mb-xl">
+        <div class="d-flex justify-center gap-md" style="flex-wrap: wrap;">
+            <a href="{% url 'search_admin:search-dashboard' %}" class="btn btn-secondary">
+                <i class="fas fa-cog"></i> Admin Dashboard
+            </a>
+            <button onclick="discoverNetworks()" class="btn btn-primary" id="discover-btn">
+                <i class="fas fa-radar"></i> Auto-Discover
+            </button>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    {% if recent_crawls %}
+    <div style="max-width: 700px; margin: var(--spacing-3xl) auto 0; text-align: left;">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-history"></i> Recent Activity
+                </h3>
+                <p class="card-subtitle">Latest crawling operations on your network</p>
+            </div>
+            <div class="mt-lg">
+                {% for crawl in recent_crawls|slice:":5" %}
+                <div class="d-flex justify-between align-center" style="padding: var(--spacing-md) 0; border-bottom: 1px solid var(--border-color);">
+                    <div>
+                        <div style="color: var(--text-primary); font-weight: 500; margin-bottom: var(--spacing-xs);">
+                            <i class="fas fa-globe" style="color: var(--accent-primary); margin-right: var(--spacing-sm);"></i>
+                            {{ crawl.website.domain }}
+                        </div>
+                        <div style="color: var(--text-secondary); font-size: 14px;">
+                            <i class="fas fa-file"></i> {{ crawl.pages_crawled }} pages crawled
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="badge badge-success">
+                            <i class="fas fa-check-circle"></i> Completed
+                        </div>
+                        <div style="color: var(--text-muted); font-size: 12px; margin-top: var(--spacing-xs);">
+                            {{ crawl.completed_at|date:"M d, H:i" }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if recent_crawls|length > 5 %}
+                <div class="text-center mt-md">
+                    <a href="{% url 'search_admin:search-dashboard' %}" class="btn btn-sm btn-secondary">
+                        View All Activity
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Network Status -->
+    <div class="mt-xl" style="max-width: 700px; margin-left: auto; margin-right: auto;">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-network-wired"></i> Network Status
+                </h3>
+            </div>
+            <div class="admin-grid mt-lg">
+                <div class="text-center">
+                    <div id="network-status" class="badge badge-success">
+                        <i class="fas fa-check-circle"></i> Connected
+                    </div>
+                    <div class="mt-sm text-muted">Network Connection</div>
+                </div>
+                <div class="text-center">
+                    <div id="crawler-status" class="badge badge-info">
+                        <i class="fas fa-pause"></i> Idle
+                    </div>
+                    <div class="mt-sm text-muted">Crawler Status</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.service-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(76, 175, 80, 0.3);
+}
+
+.service-icon:hover {
+    background: rgba(76, 175, 80, 0.1);
+    color: var(--accent-primary);
+    border-color: var(--accent-primary);
+    transform: scale(1.05);
+}
+
+.service-icon i {
+    font-size: 18px;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.badge-success {
+    background: rgba(92, 184, 92, 0.2);
+    color: var(--accent-secondary);
+    border: 1px solid var(--accent-secondary);
+}
+
+.badge-info {
+    background: rgba(91, 192, 222, 0.2);
+    color: var(--accent-info);
+    border: 1px solid var(--accent-info);
+}
+
+.badge-warning {
+    background: rgba(240, 173, 78, 0.2);
+    color: var(--accent-warning);
+    border: 1px solid var(--accent-warning);
+}
+</style>
+
+<script>
+function discoverNetworks() {
+    const btn = document.getElementById('discover-btn');
+    const originalHTML = btn.innerHTML;
+    
+    btn.innerHTML = '<span class="spinner"></span> Discovering...';
+    btn.disabled = true;
+    btn.classList.add('loading');
+    
+    fetch("{% url 'search:discover-websites' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+            'network_range': '192.168.0.0/24'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            btn.innerHTML = '<i class="fas fa-check"></i> Discovery Complete';
+            btn.classList.remove('loading');
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
+        } else {
+            throw new Error(data.message || 'Discovery failed');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        btn.innerHTML = '<i class="fas fa-times"></i> Discovery Failed';
+        btn.classList.remove('loading');
+        setTimeout(() => {
+            btn.innerHTML = originalHTML;
+            btn.disabled = false;
+        }, 2000);
+    });
+}
+
+// Enhanced search functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.querySelector('.search-input');
+    
+    // Search suggestions (mock data - replace with real API)
+    const suggestions = ['local server', 'network device', 'printer setup', 'router admin'];
+    
+    // Focus management
+    searchInput.addEventListener('focus', function() {
+        this.style.borderColor = 'var(--accent-primary)';
+        this.style.boxShadow = '0 0 0 3px rgba(222, 88, 51, 0.1)';
+    });
+    
+    searchInput.addEventListener('blur', function() {
+        this.style.borderColor = 'var(--border-color)';
+        this.style.boxShadow = 'none';
+    });
+    
+    // Enter key handling
+    searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            this.closest('form').submit();
+        }
+    });
+    
+    // Update uptime display
+    updateUptime();
+    setInterval(updateUptime, 60000); // Update every minute
+    
+    // Update network status
+    updateNetworkStatus();
+    setInterval(updateNetworkStatus, 30000); // Update every 30 seconds
+});
+
+function updateUptime() {
+    // Mock uptime calculation - replace with real server uptime
+    const uptimeElement = document.getElementById('uptime');
+    const hours = Math.floor(Math.random() * 24) + 1;
+    uptimeElement.textContent = hours + 'h';
+}
+
+function updateNetworkStatus() {
+    const networkStatus = document.getElementById('network-status');
+    const crawlerStatus = document.getElementById('crawler-status');
+    
+    // Mock status updates - replace with real API calls
+    fetch("{% url 'search:status' %}", {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.ok ? response.json() : Promise.reject())
+    .then(data => {
+        // Update status indicators based on response
+        networkStatus.innerHTML = '<i class="fas fa-check-circle"></i> Connected';
+        networkStatus.className = 'badge badge-success';
+    })
+    .catch(() => {
+        networkStatus.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Issues';
+        networkStatus.className = 'badge badge-warning';
+    });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl + K to focus search
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        document.querySelector('.search-input').focus();
+    }
+});
+</script>
+{% endblock %}

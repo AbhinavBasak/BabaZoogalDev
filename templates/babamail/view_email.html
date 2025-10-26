@@ -1,0 +1,163 @@
+{% extends 'babamail/base.html' %}
+
+{% block title %}{{ email.subject }} - BabaMail{% endblock %}
+
+{% block content %}
+<div class="mail-header">
+    <a href="{% url 'babamail:inbox' %}" style="color: rgba(255, 255, 255, 0.7); text-decoration: none; padding: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); margin-right: 16px;">
+        ← Back
+    </a>
+    
+    <div style="flex: 1;"></div>
+    
+    <button onclick="replyEmail()" style="padding: 8px 16px; background: rgba(76, 175, 80, 0.2); color: white; border: 1px solid rgba(76, 175, 80, 0.5); border-radius: 6px; font-size: 13px; cursor: pointer; margin-right: 8px;">
+        ↩️ Reply
+    </button>
+    
+    <button onclick="deleteEmail()" style="padding: 8px 16px; background: rgba(244, 67, 54, 0.2); color: white; border: 1px solid rgba(244, 67, 54, 0.5); border-radius: 6px; font-size: 13px; cursor: pointer;">
+        🗑️ Delete
+    </button>
+</div>
+
+<div style="max-width: 900px; margin: 40px auto; padding: 0 24px;">
+    <div style="background: rgba(30, 30, 35, 0.95); border-radius: 12px; overflow: hidden; border: 1px solid rgba(76, 175, 80, 0.3);">
+        <!-- Email Header -->
+        <div style="padding: 24px; border-bottom: 1px solid rgba(76, 175, 80, 0.2);">
+            <h1 style="color: white; margin: 0 0 16px 0; font-size: 24px;">
+                {{ email.subject }}
+            </h1>
+            
+            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 12px;">
+                <div class="user-avatar" style="width: 48px; height: 48px; font-size: 20px;">
+                    {{ email.sender.username|slice:":1"|upper }}
+                </div>
+                <div style="flex: 1;">
+                    <div style="color: white; font-weight: 600; font-size: 15px;">
+                        {{ email.sender.username }}
+                    </div>
+                    <div style="color: rgba(255, 255, 255, 0.5); font-size: 13px;">
+                        {{ email.sender.username }}@babazoogal.local
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="color: rgba(255, 255, 255, 0.7); font-size: 14px;">
+                        {{ email.created_at|date:"M j, Y" }}
+                    </div>
+                    <div style="color: rgba(255, 255, 255, 0.5); font-size: 13px;">
+                        {{ email.created_at|date:"g:i A" }}
+                    </div>
+                </div>
+            </div>
+            
+            <div style="color: rgba(255, 255, 255, 0.5); font-size: 13px; margin-top: 12px;">
+                To: 
+                {% for recipient in email.recipients.all %}
+                    <span style="color: white;">{{ recipient.username }}</span>{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+                
+                {% if email.cc.all %}
+                <br>Cc: 
+                {% for cc in email.cc.all %}
+                    <span style="color: white;">{{ cc.username }}</span>{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Email Body -->
+        <div style="padding: 32px 24px; color: rgba(255, 255, 255, 0.9); font-size: 15px; line-height: 1.6;">
+            {{ email.body|linebreaksbr }}
+        </div>
+        
+        <!-- Attachments -->
+        {% if email.attachments.all %}
+        <div style="padding: 24px; border-top: 1px solid rgba(76, 175, 80, 0.2);">
+            <div style="color: rgba(255, 255, 255, 0.7); font-size: 14px; margin-bottom: 16px; font-weight: 600;">
+                📎 Attachments ({{ email.attachments.count }})
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;">
+                {% for attachment in email.attachments.all %}
+                <a href="{{ attachment.file.url }}" download style="display: block; padding: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(76, 175, 80, 0.3); border-radius: 8px; text-decoration: none; color: white; transition: all 0.3s ease;">
+                    <div style="font-size: 32px; text-align: center; margin-bottom: 8px;">
+                        {% if 'image' in attachment.content_type %}🖼️
+                        {% elif 'pdf' in attachment.content_type %}📄
+                        {% elif 'zip' in attachment.content_type or 'rar' in attachment.content_type %}📦
+                        {% elif 'doc' in attachment.content_type %}📝
+                        {% else %}📎{% endif %}
+                    </div>
+                    <div style="font-size: 13px; text-align: center; word-break: break-word; margin-bottom: 4px;">
+                        {{ attachment.filename }}
+                    </div>
+                    <div style="font-size: 11px; text-align: center; color: rgba(255, 255, 255, 0.5);">
+                        {{ attachment.file_size|filesizeformat }}
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Email Thread -->
+    {% if thread_emails.count > 1 %}
+    <div style="margin-top: 24px;">
+        <h3 style="color: rgba(255, 255, 255, 0.7); font-size: 16px; margin-bottom: 16px;">
+            Thread ({{ thread_emails.count }} messages)
+        </h3>
+        
+        {% for thread_email in thread_emails %}
+            {% if thread_email.message_id != email.message_id %}
+            <div style="background: rgba(30, 30, 35, 0.95); border-radius: 12px; overflow: hidden; border: 1px solid rgba(76, 175, 80, 0.2); margin-bottom: 12px; padding: 16px;">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                    <div class="user-avatar" style="width: 36px; height: 36px; font-size: 16px;">
+                        {{ thread_email.sender.username|slice:":1"|upper }}
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="color: white; font-weight: 600; font-size: 14px;">
+                            {{ thread_email.sender.username }}
+                        </div>
+                        <div style="color: rgba(255, 255, 255, 0.5); font-size: 12px;">
+                            {{ thread_email.created_at|date:"M j, Y g:i A" }}
+                        </div>
+                    </div>
+                    <a href="{% url 'babamail:view_email' thread_email.message_id %}" style="color: #4CAF50; text-decoration: none; font-size: 13px;">View</a>
+                </div>
+                <div style="color: rgba(255, 255, 255, 0.7); font-size: 14px;">
+                    {{ thread_email.body|truncatewords:30|linebreaksbr }}
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function replyEmail() {
+    window.location.href = '{% url "babamail:compose" %}?reply_to={{ email.message_id }}';
+}
+
+function deleteEmail() {
+    if (confirm('Move this email to trash?')) {
+        fetch('{% url "babamail:api_delete" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                message_id: '{{ email.message_id }}'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = '{% url "babamail:inbox" %}';
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+}
+</script>
+{% endblock %}

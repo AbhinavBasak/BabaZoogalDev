@@ -1,0 +1,36 @@
+{% if has_previous or has_next or page_range %}
+<div class="pagination">
+    {% if has_previous %}
+        <a href="?q={{ search_terms }}&amp;p={{ prev_page }}">
+            ← Previous
+        </a>
+    {% endif %}
+    
+    {% if current_page > 3 %}
+        <a href="?q={{ search_terms }}&amp;p=1">1</a>
+        {% if current_page > 4 %}
+            <span style="color: var(--text-muted); padding: 8px 4px;">…</span>
+        {% endif %}
+    {% endif %}
+    
+    {% for page in page_range %}
+        <a href="?q={{ search_terms }}&amp;p={{ page }}" 
+           {% if current_page == page %}class="active"{% endif %}>
+            {{ page }}
+        </a>
+    {% endfor %}
+    
+    {% if current_page < total_pages|add:"-2" %}
+        {% if current_page < total_pages|add:"-3" %}
+            <span style="color: var(--text-muted); padding: 8px 4px;">…</span>
+        {% endif %}
+        <a href="?q={{ search_terms }}&amp;p={{ total_pages }}">{{ total_pages }}</a>
+    {% endif %}
+    
+    {% if has_next %}
+        <a href="?q={{ search_terms }}&amp;p={{ next_page }}">
+            Next →
+        </a>
+    {% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,846 @@
+{% extends 'babamail/base.html' %}
+
+{% block title %}Compose - BabaMail{% endblock %}
+
+{% block extra_css %}
+<style>
+    .compose-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: var(--spacing-2xl);
+        animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .compose-card {
+        background: var(--bg-secondary);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-lg);
+    }
+    
+    .compose-header {
+        padding: var(--spacing-xl);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    
+    .compose-header h2 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+    }
+    
+    .compose-header h2 i {
+        color: var(--accent-primary);
+    }
+    
+    .compose-actions-top {
+        display: flex;
+        gap: var(--spacing-sm);
+    }
+    
+    .btn-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius);
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-icon:hover {
+        background: var(--bg-quaternary);
+        color: var(--text-primary);
+        transform: translateY(-2px);
+    }
+    
+    .compose-body {
+        padding: var(--spacing-xl);
+    }
+    
+    .form-field {
+        margin-bottom: var(--spacing-lg);
+    }
+    
+    .form-field label {
+        display: block;
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: var(--spacing-sm);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .form-input-wrapper {
+        position: relative;
+    }
+    
+    .form-input {
+        width: 100%;
+        padding: 12px 16px;
+        background: var(--bg-tertiary);
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius);
+        color: var(--text-primary);
+        font-size: 14px;
+        transition: all 0.2s ease;
+        font-family: inherit;
+    }
+    
+    .form-input:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+        background: var(--bg-quaternary);
+        box-shadow: 0 0 0 4px rgba(222, 88, 51, 0.1);
+    }
+    
+    .form-input::placeholder {
+        color: var(--text-tertiary);
+    }
+    
+    .recipient-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 12px;
+        background: var(--bg-tertiary);
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius);
+        min-height: 44px;
+        align-items: center;
+        transition: all 0.2s ease;
+    }
+    
+    .recipient-tags:focus-within {
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 4px rgba(222, 88, 51, 0.1);
+    }
+    
+    .recipient-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        background: rgba(222, 88, 51, 0.15);
+        border: 1px solid var(--accent-primary);
+        border-radius: 16px;
+        color: var(--accent-primary);
+        font-size: 13px;
+        font-weight: 500;
+        animation: tagPop 0.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+    
+    @keyframes tagPop {
+        0% { transform: scale(0); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+    
+    .recipient-tag-remove {
+        cursor: pointer;
+        color: var(--accent-primary);
+        transition: transform 0.2s ease;
+    }
+    
+    .recipient-tag-remove:hover {
+        transform: scale(1.2);
+    }
+    
+    .recipient-input-field {
+        flex: 1;
+        min-width: 200px;
+        border: none;
+        background: transparent;
+        color: var(--text-primary);
+        font-size: 14px;
+        outline: none;
+        padding: 4px 0;
+    }
+    
+    /* Rich Text Editor Container */
+    .editor-container {
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius);
+        overflow: hidden;
+        transition: all 0.2s ease;
+    }
+    
+    .editor-container:focus-within {
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 4px rgba(222, 88, 51, 0.1);
+    }
+    
+    /* Quill Editor Styles */
+    .ql-toolbar.ql-snow {
+        background: var(--bg-tertiary);
+        border: none;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .ql-container.ql-snow {
+        background: var(--bg-quaternary);
+        border: none;
+        color: var(--text-primary);
+        font-size: 14px;
+    }
+    
+    .ql-editor {
+        min-height: 300px;
+        color: var(--text-primary);
+    }
+    
+    .ql-editor.ql-blank::before {
+        color: var(--text-tertiary);
+    }
+    
+    .ql-snow .ql-stroke {
+        stroke: var(--text-secondary);
+    }
+    
+    .ql-snow .ql-fill {
+        fill: var(--text-secondary);
+    }
+    
+    .ql-snow .ql-picker-label {
+        color: var(--text-secondary);
+    }
+    
+    .ql-snow .ql-picker-options {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+    }
+    
+    .ql-snow .ql-picker-item:hover {
+        color: var(--accent-primary);
+    }
+    
+    .ql-toolbar button:hover,
+    .ql-toolbar button.ql-active {
+        color: var(--accent-primary);
+    }
+    
+    .ql-toolbar button:hover .ql-stroke,
+    .ql-toolbar button.ql-active .ql-stroke {
+        stroke: var(--accent-primary);
+    }
+    
+    .ql-toolbar button:hover .ql-fill,
+    .ql-toolbar button.ql-active .ql-fill {
+        fill: var(--accent-primary);
+    }
+    
+    /* Attachment Section */
+    .attachments-section {
+        padding: var(--spacing-md);
+        background: var(--bg-tertiary);
+        border-radius: var(--radius);
+        margin-bottom: var(--spacing-lg);
+    }
+    
+    .attachment-item {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        padding: var(--spacing-md);
+        background: var(--bg-quaternary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius);
+        margin-bottom: var(--spacing-sm);
+        animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    .attachment-icon {
+        font-size: 24px;
+        color: var(--accent-primary);
+    }
+    
+    .attachment-info {
+        flex: 1;
+    }
+    
+    .attachment-name {
+        color: var(--text-primary);
+        font-weight: 500;
+        font-size: 14px;
+    }
+    
+    .attachment-size {
+        color: var(--text-tertiary);
+        font-size: 12px;
+    }
+    
+    .attachment-remove {
+        cursor: pointer;
+        color: var(--text-tertiary);
+        transition: all 0.2s ease;
+    }
+    
+    .attachment-remove:hover {
+        color: #f44336;
+        transform: rotate(90deg);
+    }
+    
+    .attachment-upload-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: 10px 16px;
+        background: var(--bg-quaternary);
+        border: 2px dashed var(--border-color);
+        border-radius: var(--radius);
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .attachment-upload-btn:hover {
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+        background: rgba(222, 88, 51, 0.05);
+    }
+    
+    .attachment-upload-btn input[type="file"] {
+        display: none;
+    }
+    
+    /* Compose Footer */
+    .compose-footer {
+        padding: var(--spacing-xl);
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--bg-tertiary);
+    }
+    
+    .compose-actions {
+        display: flex;
+        gap: var(--spacing-md);
+    }
+    
+    .btn {
+        padding: 12px 24px;
+        border-radius: var(--radius);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        border: none;
+        text-decoration: none;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-hover));
+        color: white;
+        box-shadow: 0 4px 12px rgba(222, 88, 51, 0.3);
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(222, 88, 51, 0.4);
+    }
+    
+    .btn-secondary {
+        background: var(--bg-quaternary);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+    }
+    
+    .btn-secondary:hover {
+        background: var(--bg-tertiary);
+        transform: translateY(-2px);
+    }
+    
+    .btn-danger {
+        background: rgba(244, 67, 54, 0.1);
+        color: #f44336;
+        border: 1px solid rgba(244, 67, 54, 0.3);
+    }
+    
+    .btn-danger:hover {
+        background: rgba(244, 67, 54, 0.2);
+        transform: translateY(-2px);
+    }
+    
+    /* Auto-save indicator */
+    .autosave-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-tertiary);
+        font-size: 13px;
+    }
+    
+    .autosave-indicator.saving {
+        color: var(--accent-primary);
+    }
+    
+    .autosave-indicator.saved {
+        color: var(--accent-secondary);
+    }
+    
+    .autosave-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    
+    .autosave-dot.pulse {
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="compose-container">
+    <form method="post" enctype="multipart/form-data" class="compose-card" id="compose-form">
+        {% csrf_token %}
+        
+        {% if draft %}
+        <input type="hidden" name="draft_id" value="{{ draft.message_id }}">
+        {% endif %}
+        
+        {% if reply_email %}
+        <input type="hidden" name="reply_to" value="{{ reply_email.message_id }}">
+        {% endif %}
+        
+        <!-- Header -->
+        <div class="compose-header">
+            <h2>
+                <i class="fas fa-pen"></i>
+                {% if reply_email %}Reply to: {{ reply_email.subject }}{% else %}New Message{% endif %}
+            </h2>
+            
+            <div class="compose-actions-top">
+                <button type="button" class="btn-icon" onclick="minimizeCompose()" data-tippy-content="Minimize">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <a href="{% url 'babamail:inbox' %}" class="btn-icon" data-tippy-content="Close">
+                    <i class="fas fa-times"></i>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Body -->
+        <div class="compose-body">
+            <!-- To Field with Tag Input -->
+            <div class="form-field">
+                <label for="to-field">To</label>
+                <div class="recipient-tags" id="to-recipients">
+                    <input type="text" 
+                           class="recipient-input-field" 
+                           id="to-input" 
+                           placeholder="Enter recipient username..."
+                           list="contacts-list"
+                           autocomplete="off">
+                </div>
+                <input type="hidden" name="to" id="to-hidden">
+                <datalist id="contacts-list">
+                    {% for contact in contacts %}
+                    <option value="{{ contact.email }}">{{ contact.name }}</option>
+                    {% endfor %}
+                </datalist>
+            </div>
+            
+            <!-- CC Field (Collapsible) -->
+            <div class="form-field" id="cc-field" style="display: none;">
+                <label for="cc-input">Cc</label>
+                <div class="recipient-tags" id="cc-recipients">
+                    <input type="text" 
+                           class="recipient-input-field" 
+                           id="cc-input" 
+                           placeholder="Enter recipient username..."
+                           autocomplete="off">
+                </div>
+                <input type="hidden" name="cc" id="cc-hidden">
+            </div>
+            
+            <!-- Show CC/BCC Button -->
+            <div class="form-field" id="show-cc-btn-container">
+                <button type="button" class="btn-secondary" onclick="showCcField()" style="font-size: 13px; padding: 6px 12px;">
+                    <i class="fas fa-plus"></i> Add Cc
+                </button>
+            </div>
+            
+            <!-- Subject -->
+            <div class="form-field">
+                <label for="subject">Subject</label>
+                <input type="text" 
+                       name="subject" 
+                       id="subject"
+                       class="form-input"
+                       placeholder="Enter subject..."
+                       value="{% if draft %}{{ draft.subject }}{% elif reply_email %}Re: {{ reply_email.subject }}{% endif %}">
+            </div>
+            
+            <!-- Rich Text Editor -->
+            <div class="form-field">
+                <label>Message</label>
+                <div class="editor-container">
+                    <div id="editor">
+                        {% if draft %}{{ draft.body|safe }}{% elif reply_email %}<br><br><p>---</p><p>On {{ reply_email.created_at|date:"M j, Y" }} at {{ reply_email.created_at|date:"g:i A" }}, {{ reply_email.sender.username }} wrote:</p><blockquote>{{ reply_email.body }}</blockquote>{% endif %}
+                    </div>
+                </div>
+                <input type="hidden" name="body" id="body-hidden">
+            </div>
+            
+            <!-- Attachments -->
+            <div class="form-field">
+                <label>
+                    <label class="attachment-upload-btn">
+                        <i class="fas fa-paperclip"></i>
+                        <span>Attach files</span>
+                        <input type="file" name="attachments" id="attachments-input" multiple onchange="handleFileSelect(event)">
+                    </label>
+                </label>
+                <div id="attachments-preview" class="attachments-section" style="display: none;">
+                    <!-- Attachments will be displayed here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="compose-footer">
+            <div class="autosave-indicator" id="autosave-status">
+                <span class="autosave-dot"></span>
+                <span>Auto-save enabled</span>
+            </div>
+            
+            <div class="compose-actions">
+                <a href="{% url 'babamail:inbox' %}" class="btn btn-danger">
+                    <i class="fas fa-times"></i>
+                    Discard
+                </a>
+                
+                <button type="submit" name="action" value="draft" class="btn btn-secondary">
+                    <i class="fas fa-save"></i>
+                    Save Draft
+                </button>
+                
+                <button type="submit" name="action" value="send" class="btn btn-primary" id="send-btn">
+                    <i class="fas fa-paper-plane"></i>
+                    Send
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize Quill Editor
+const quill = new Quill('#editor', {
+    theme: 'snow',
+    placeholder: 'Compose your message...',
+    modules: {
+        toolbar: [
+            [{ 'header': [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'align': [] }],
+            ['link', 'image', 'code-block'],
+            ['clean']
+        ]
+    }
+});
+
+// Initialize Tippy.js
+document.addEventListener('DOMContentLoaded', function() {
+    tippy('[data-tippy-content]', {
+        theme: 'dark',
+        animation: 'scale'
+    });
+    
+    // Animate form on load
+    anime({
+        targets: '.compose-card',
+        scale: [0.95, 1],
+        opacity: [0, 1],
+        duration: 400,
+        easing: 'easeOutCubic'
+    });
+});
+
+// Recipient Tag Management
+const toRecipients = new Set();
+const ccRecipients = new Set();
+
+function addRecipient(value, type = 'to') {
+    const recipients = type === 'to' ? toRecipients : ccRecipients;
+    const container = document.getElementById(`${type}-recipients`);
+    const input = document.getElementById(`${type}-input`);
+    
+    if (value && !recipients.has(value)) {
+        recipients.add(value);
+        
+        const tag = document.createElement('span');
+        tag.className = 'recipient-tag';
+        tag.innerHTML = `
+            ${value}
+            <i class="fas fa-times recipient-tag-remove" onclick="removeRecipient('${value}', '${type}')"></i>
+        `;
+        
+        container.insertBefore(tag, input);
+        updateHiddenField(type);
+    }
+}
+
+function removeRecipient(value, type) {
+    const recipients = type === 'to' ? toRecipients : ccRecipients;
+    recipients.delete(value);
+    event.target.closest('.recipient-tag').remove();
+    updateHiddenField(type);
+}
+
+function updateHiddenField(type) {
+    const recipients = type === 'to' ? toRecipients : ccRecipients;
+    document.getElementById(`${type}-hidden`).value = Array.from(recipients).join(',');
+}
+
+// Handle Enter key for recipient input
+document.getElementById('to-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ',' || e.key === ' ') {
+        e.preventDefault();
+        const value = this.value.trim();
+        if (value) {
+            addRecipient(value, 'to');
+            this.value = '';
+        }
+    }
+});
+
+document.getElementById('cc-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ',' || e.key === ' ') {
+        e.preventDefault();
+        const value = this.value.trim();
+        if (value) {
+            addRecipient(value, 'cc');
+            this.value = '';
+        }
+    }
+});
+
+// Show CC field
+function showCcField() {
+    document.getElementById('cc-field').style.display = 'block';
+    document.getElementById('show-cc-btn-container').style.display = 'none';
+    document.getElementById('cc-input').focus();
+}
+
+// Handle file selection
+let selectedFiles = [];
+
+function handleFileSelect(event) {
+    const files = Array.from(event.target.files);
+    selectedFiles = selectedFiles.concat(files);
+    displayAttachments();
+}
+
+function displayAttachments() {
+    const container = document.getElementById('attachments-preview');
+    
+    if (selectedFiles.length === 0) {
+        container.style.display = 'none';
+        return;
+    }
+    
+    container.style.display = 'block';
+    container.innerHTML = '';
+    
+    selectedFiles.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'attachment-item';
+        
+        let icon = 'fa-file';
+        if (file.type.startsWith('image/')) icon = 'fa-file-image';
+        else if (file.type.includes('pdf')) icon = 'fa-file-pdf';
+        else if (file.type.includes('word')) icon = 'fa-file-word';
+        else if (file.type.includes('zip')) icon = 'fa-file-archive';
+        
+        item.innerHTML = `
+            <div class="attachment-icon">
+                <i class="fas ${icon}"></i>
+            </div>
+            <div class="attachment-info">
+                <div class="attachment-name">${file.name}</div>
+                <div class="attachment-size">${formatFileSize(file.size)}</div>
+            </div>
+            <i class="fas fa-times attachment-remove" onclick="removeAttachment(${index})"></i>
+        `;
+        
+        container.appendChild(item);
+    });
+}
+
+function removeAttachment(index) {
+    selectedFiles.splice(index, 1);
+    displayAttachments();
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+}
+
+// Form submission
+document.getElementById('compose-form').addEventListener('submit', function(e) {
+    // Update hidden field with editor content
+    document.getElementById('body-hidden').value = quill.root.innerHTML;
+    
+    // Validate recipients
+    if (toRecipients.size === 0) {
+        e.preventDefault();
+        alert('Please add at least one recipient');
+        document.getElementById('to-input').focus();
+        return;
+    }
+    
+    // Animate send button
+    const sendBtn = document.getElementById('send-btn');
+    if (e.submitter === sendBtn) {
+        anime({
+            targets: sendBtn,
+            scale: [1, 0.95, 1],
+            duration: 300
+        });
+    }
+});
+
+// Auto-save functionality
+let autoSaveTimeout;
+let lastSaved = null;
+
+function autoSave() {
+    const status = document.getElementById('autosave-status');
+    const dot = status.querySelector('.autosave-dot');
+    const text = status.querySelector('span:last-child');
+    
+    // Show saving status
+    status.classList.add('saving');
+    dot.classList.add('pulse');
+    text.textContent = 'Saving draft...';
+    
+    const formData = new FormData();
+    formData.set('action', 'draft');
+    formData.set('to', Array.from(toRecipients).join(','));
+    formData.set('cc', Array.from(ccRecipients).join(','));
+    formData.set('subject', document.getElementById('subject').value);
+    formData.set('body', quill.root.innerHTML);
+    
+    fetch('{% url "babamail:compose" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => {
+        if (response.ok) {
+            status.classList.remove('saving');
+            status.classList.add('saved');
+            dot.classList.remove('pulse');
+            text.textContent = 'Draft saved';
+            lastSaved = new Date();
+            
+            setTimeout(() => {
+                status.classList.remove('saved');
+                text.textContent = 'Auto-save enabled';
+            }, 2000);
+        }
+    })
+    .catch(error => {
+        console.error('Auto-save error:', error);
+        text.textContent = 'Auto-save failed';
+    });
+}
+
+// Trigger auto-save on changes
+['to-input', 'cc-input', 'subject'].forEach(id => {
+    const element = document.getElementById(id);
+    if (element) {
+        element.addEventListener('input', () => {
+            clearTimeout(autoSaveTimeout);
+            autoSaveTimeout = setTimeout(autoSave, 3000);
+        });
+    }
+});
+
+quill.on('text-change', () => {
+    clearTimeout(autoSaveTimeout);
+    autoSaveTimeout = setTimeout(autoSave, 3000);
+});
+
+// Get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Minimize compose (simulate - could save to localStorage)
+function minimizeCompose() {
+    anime({
+        targets: '.compose-card',
+        scale: 0.8,
+        opacity: 0,
+        duration: 300,
+        easing: 'easeInCubic',
+        complete: () => {
+            alert('Minimize feature coming soon! Your draft will be auto-saved.');
+        }
+    });
+}
+</script>
+{% endblock %}

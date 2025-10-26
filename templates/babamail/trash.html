@@ -1,0 +1,63 @@
+{% extends 'babamail/base.html' %}
+
+{% block title %}Trash - BabaMail{% endblock %}
+
+{% block content %}
+<div class="mail-header">
+    <h2 style="color: white; margin: 0; font-size: 20px;">Trash</h2>
+    <div style="margin-left: auto; color: rgba(255, 255, 255, 0.5); font-size: 13px;">
+        Emails in trash will be permanently deleted after 30 days
+    </div>
+</div>
+
+<div class="mail-list">
+    {% if emails %}
+        {% for email in emails %}
+        <a href="{% url 'babamail:view_email' email.message_id %}" class="email-item">
+            <input type="checkbox" class="email-checkbox" onclick="event.preventDefault(); event.stopPropagation();">
+            
+            <div class="email-sender">
+                {% if email.sender == user %}
+                    To: {% for recipient in email.recipients.all %}{{ recipient.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                {% else %}
+                    {{ email.sender.username }}
+                {% endif %}
+            </div>
+            
+            <div class="email-subject">
+                {{ email.subject }}
+                <span class="email-snippet">- {{ email.body|truncatewords:10|striptags }}</span>
+            </div>
+            
+            <div class="email-date">
+                {{ email.created_at|date:"M j" }}
+            </div>
+        </a>
+        {% endfor %}
+        
+        {% if emails.has_other_pages %}
+        <div class="pagination">
+            {% if emails.has_previous %}
+                <a href="?page=1">« First</a>
+                <a href="?page={{ emails.previous_page_number }}">‹ Previous</a>
+            {% endif %}
+            
+            <span class="current">Page {{ emails.number }} of {{ emails.paginator.num_pages }}</span>
+            
+            {% if emails.has_next %}
+                <a href="?page={{ emails.next_page_number }}">Next ›</a>
+                <a href="?page={{ emails.paginator.num_pages }}">Last »</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+            </svg>
+            <h3 style="color: rgba(255, 255, 255, 0.6); margin: 0;">Trash is empty</h3>
+            <p>Deleted emails will appear here</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

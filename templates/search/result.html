@@ -1,0 +1,298 @@
+{% extends 'search/base.html' %}
+
+{% block title %}{{ search_terms }} - BabaZoogaldev Search{% endblock %}
+
+{% block content %}
+<div style="padding: var(--spacing-lg) 0;">
+    <!-- Search Header -->
+    <div class="card mb-lg">
+    <form action="{% url 'search:local-search-view' %}" method="get" class="d-flex align-center gap-md">
+            <div class="search-container" style="flex: 1; margin: 0; max-width: none;">
+                <input 
+                    type="text" 
+                    name="q" 
+                    class="search-input" 
+                    value="{{ search_terms }}" 
+                    placeholder="Search your local network..."
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Search query"
+                >
+                <button type="submit" class="search-button" aria-label="Search">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results Summary -->
+    <div class="mb-lg" style="padding: 0 var(--spacing-xs);">
+        <div class="d-flex justify-between align-center mb-md">
+            <div style="color: var(--text-secondary); font-size: 14px;">
+                {% if total_results %}
+                    <i class="fas fa-info-circle" style="color: var(--accent-info); margin-right: var(--spacing-xs);"></i>
+                    About <strong style="color: var(--text-primary);">{{ total_results|floatformat:0 }}</strong>
+                    {% if total_results == 1 %}result{% else %}results{% endif %}
+                    for <strong style="color: var(--accent-primary);">"{{ search_terms }}"</strong>
+                {% else %}
+                    <i class="fas fa-exclamation-circle" style="color: var(--accent-warning); margin-right: var(--spacing-xs);"></i>
+                    No results found for <strong style="color: var(--text-primary);">"{{ search_terms }}"</strong>
+                {% endif %}
+            </div>
+            {% if total_results %}
+            <div class="d-flex gap-sm">
+                <select class="form-control" style="width: auto; font-size: 12px;" onchange="sortResults(this.value)">
+                    <option value="relevance">Sort by Relevance</option>
+                    <option value="date">Sort by Date</option>
+                    <option value="title">Sort by Title</option>
+                </select>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Search Results -->
+    {% if items %}
+        <div style="max-width: 700px;">
+            {% for item in items %}
+            <div class="search-result">
+                <div class="search-result-title">
+                    <a href="{{ item.link }}" target="_blank" rel="noopener noreferrer">
+                        {{ item.title|default:"Untitled Page" }}
+                    </a>
+                </div>
+                <div class="search-result-url">
+                    <i class="fas fa-link" style="margin-right: var(--spacing-xs); color: var(--accent-info);"></i>
+                    {{ item.displayLink }} • {{ item.formattedUrl|truncatechars:60 }}
+                </div>
+                <div class="search-result-description">
+                    {{ item.snippet|safe }}
+                </div>
+                <div class="search-result-meta">
+                    {% if item.score %}
+                        <span><i class="fas fa-star"></i> Relevance: {{ item.score|floatformat:2 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if total_results > 10 %}
+        <div class="pagination">
+            {% load search_tags %}
+            {% show_pagination %}
+        </div>
+        {% endif %}
+
+    {% else %}
+        <!-- No Results -->
+        <div class="text-center" style="padding: var(--spacing-3xl) var(--spacing-lg);">
+            <div style="max-width: 500px; margin: 0 auto;">
+                <div style="font-size: 64px; margin-bottom: var(--spacing-lg); opacity: 0.3;">
+                    <i class="fas fa-search-minus"></i>
+                </div>
+                <h2 style="color: var(--text-primary); font-size: 28px; font-weight: 600; margin-bottom: var(--spacing-md);">
+                    No results found
+                </h2>
+                <p style="color: var(--text-secondary); margin-bottom: var(--spacing-xl); line-height: 1.6;">
+                    We couldn't find any results for "<strong style="color: var(--accent-primary);">{{ search_terms }}</strong>". 
+                    Try different keywords or check if websites have been crawled.
+                </p>
+                <div class="d-flex gap-md justify-center" style="flex-wrap: wrap;">
+                    <a href="{% url 'search:index' %}" class="btn btn-primary">
+                        <i class="fas fa-home"></i> New Search
+                    </a>
+                    <a href="{% url 'search_admin:search-dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-cog"></i> Admin Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Search Tips and Suggestions -->
+    {% if not items and search_terms %}
+    <div style="max-width: 700px; margin-top: var(--spacing-2xl);">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-lightbulb"></i> Search Tips
+                </h3>
+                <p class="card-subtitle">Improve your search results with these suggestions</p>
+            </div>
+            <div class="mt-lg">
+                <div class="admin-grid">
+                    <div>
+                        <h4 style="color: var(--text-primary); font-size: 16px; margin-bottom: var(--spacing-sm);">
+                            <i class="fas fa-spell-check"></i> Check Spelling
+                        </h4>
+                        <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.6; padding-left: var(--spacing-lg);">
+                            <li>Make sure all words are spelled correctly</li>
+                            <li>Try different or more general keywords</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 style="color: var(--text-primary); font-size: 16px; margin-bottom: var(--spacing-sm);">
+                            <i class="fas fa-sync"></i> Check Indexing
+                        </h4>
+                        <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.6; padding-left: var(--spacing-lg);">
+                            <li>Verify the website has been crawled</li>
+                            <li>Use Admin Dashboard to manage sites</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-lg">
+                    <h4 style="color: var(--text-primary); font-size: 16px; margin-bottom: var(--spacing-sm);">
+                        <i class="fas fa-search"></i> Search Operators
+                    </h4>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Operator</th>
+                                    <th>Example</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>""</code></td>
+                                    <td>"exact phrase"</td>
+                                    <td>Search for exact phrase</td>
+                                </tr>
+                                <tr>
+                                    <td><code>+</code></td>
+                                    <td>+required word</td>
+                                    <td>Must include this word</td>
+                                </tr>
+                                <tr>
+                                    <td><code>-</code></td>
+                                    <td>-exclude word</td>
+                                    <td>Exclude this word</td>
+                                </tr>
+                                <tr>
+                                    <td><code>*</code></td>
+                                    <td>local*</td>
+                                    <td>Wildcard matching</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    {% if search_terms %}
+    <div class="text-center mt-xl">
+        <div class="d-flex gap-md justify-center" style="flex-wrap: wrap;">
+            <button onclick="refineSearch()" class="btn btn-secondary btn-sm">
+                <i class="fas fa-filter"></i> Refine Search
+            </button>
+            <button onclick="saveSearch()" class="btn btn-secondary btn-sm">
+                <i class="fas fa-bookmark"></i> Save Search
+            </button>
+            <button onclick="shareResults()" class="btn btn-secondary btn-sm">
+                <i class="fas fa-share"></i> Share Results
+            </button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Enhanced search functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.querySelector('.search-input');
+    
+    // Auto-focus search input but don't select all text
+    if (searchInput) {
+        searchInput.focus();
+        // Move cursor to end
+        const len = searchInput.value.length;
+        searchInput.setSelectionRange(len, len);
+    }
+    
+    // Enhanced form submission
+    const searchForm = document.querySelector('form');
+    if (searchForm) {
+        searchForm.addEventListener('submit', function(e) {
+            const query = searchInput.value.trim();
+            if (!query) {
+                e.preventDefault();
+                searchInput.focus();
+                return false;
+            }
+        });
+    }
+    
+    // Add click tracking for results
+    const resultLinks = document.querySelectorAll('.search-result-title a');
+    resultLinks.forEach(link => {
+        link.addEventListener('click', function() {
+            // Track click analytics
+            console.log('Result clicked:', this.href);
+        });
+    });
+});
+
+function sortResults(sortBy) {
+    const currentUrl = new URL(window.location);
+    currentUrl.searchParams.set('sort', sortBy);
+    window.location.href = currentUrl.toString();
+}
+
+function refineSearch() {
+    const currentQuery = document.querySelector('.search-input').value;
+    const refinedQuery = prompt('Refine your search:', currentQuery);
+    if (refinedQuery && refinedQuery !== currentQuery) {
+        document.querySelector('.search-input').value = refinedQuery;
+        document.querySelector('form').submit();
+    }
+}
+
+function saveSearch() {
+    const query = '{{ search_terms }}';
+    const savedSearches = JSON.parse(localStorage.getItem('savedSearches') || '[]');
+    if (!savedSearches.includes(query)) {
+        savedSearches.push(query);
+        localStorage.setItem('savedSearches', JSON.stringify(savedSearches));
+        alert('Search saved successfully!');
+    } else {
+        alert('This search is already saved.');
+    }
+}
+
+function shareResults() {
+    const url = window.location.href;
+    if (navigator.share) {
+        navigator.share({
+            title: 'Search Results - {{ search_terms }}',
+            url: url
+        });
+    } else {
+        navigator.clipboard.writeText(url).then(() => {
+            alert('Link copied to clipboard!');
+        });
+    }
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl + K to focus search
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        document.querySelector('.search-input').focus();
+    }
+    
+    // Escape to clear search
+    if (e.key === 'Escape') {
+        document.querySelector('.search-input').value = '';
+        document.querySelector('.search-input').focus();
+    }
+});
+</script>
+{% endblock %}

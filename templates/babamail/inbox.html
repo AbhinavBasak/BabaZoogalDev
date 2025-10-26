@@ -1,0 +1,695 @@
+{% extends 'babamail/base.html' %}
+
+{% block title %}Inbox - BabaMail{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Mail List Styles */
+    .mail-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 24px;
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border-color);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+    
+    .toolbar-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: var(--accent-primary);
+    }
+    
+    .toolbar-actions {
+        display: flex;
+        gap: 8px;
+    }
+    
+    .toolbar-btn {
+        padding: 8px 12px;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius);
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    
+    .toolbar-btn:hover {
+        background: var(--bg-quaternary);
+        color: var(--text-primary);
+        transform: translateY(-1px);
+    }
+    
+    .toolbar-btn.danger:hover {
+        background: rgba(244, 67, 54, 0.1);
+        color: #f44336;
+        border-color: #f44336;
+    }
+    
+    .filter-tabs {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+    }
+    
+    .filter-tab {
+        padding: 8px 16px;
+        background: transparent;
+        border: none;
+        border-radius: var(--radius);
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 13px;
+        font-weight: 500;
+    }
+    
+    .filter-tab:hover {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+    }
+    
+    .filter-tab.active {
+        background: rgba(222, 88, 51, 0.15);
+        color: var(--accent-primary);
+    }
+    
+    .mail-list-container {
+        height: calc(100vh - 200px);
+        overflow-y: auto;
+    }
+    
+    .email-row {
+        display: grid;
+        grid-template-columns: auto 40px 250px 1fr 100px;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        background: var(--bg-primary);
+        position: relative;
+        text-decoration: none;
+        color: inherit;
+    }
+    
+    .email-row::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 3px;
+        height: 100%;
+        background: var(--accent-primary);
+        transform: scaleX(0);
+        transition: transform 0.2s ease;
+    }
+    
+    .email-row:hover {
+        background: var(--bg-secondary);
+        box-shadow: inset 0 0 0 1px var(--border-color);
+    }
+    
+    .email-row:hover::before {
+        transform: scaleX(1);
+    }
+    
+    .email-row.unread {
+        background: rgba(222, 88, 51, 0.03);
+        font-weight: 600;
+    }
+    
+    .email-row.unread::after {
+        content: '';
+        position: absolute;
+        right: 24px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 8px;
+        height: 8px;
+        background: var(--accent-primary);
+        border-radius: 50%;
+        animation: pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
+        50% { opacity: 0.5; transform: translateY(-50%) scale(1.2); }
+    }
+    
+    .email-checkbox-cell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .email-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: var(--accent-primary);
+    }
+    
+    .email-star {
+        font-size: 20px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: var(--text-tertiary);
+    }
+    
+    .email-star:hover {
+        transform: scale(1.2) rotate(15deg);
+        color: var(--accent-secondary);
+    }
+    
+    .email-star.starred {
+        color: var(--accent-secondary);
+    }
+    
+    .email-sender {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .email-subject-area {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+    
+    .email-subject {
+        font-size: 14px;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .email-snippet {
+        color: var(--text-tertiary);
+        font-weight: 400;
+        margin-left: 8px;
+    }
+    
+    .email-labels {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+    
+    .email-label {
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        background: rgba(222, 88, 51, 0.15);
+        color: var(--accent-primary);
+    }
+    
+    .email-attachment-icon {
+        color: var(--text-tertiary);
+        font-size: 16px;
+    }
+    
+    .email-important {
+        color: #f44336;
+        font-size: 16px;
+        animation: shake 0.5s ease-in-out;
+    }
+    
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+    
+    .email-date {
+        font-size: 13px;
+        color: var(--text-secondary);
+        text-align: right;
+        white-space: nowrap;
+    }
+    
+    /* Empty State */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 80px 24px;
+        text-align: center;
+        animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .empty-state-icon {
+        width: 120px;
+        height: 120px;
+        color: var(--text-tertiary);
+        opacity: 0.5;
+        margin-bottom: var(--spacing-lg);
+        animation: float 3s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+    
+    .empty-state h3 {
+        color: var(--text-secondary);
+        font-size: 24px;
+        margin: 0 0 var(--spacing-sm) 0;
+    }
+    
+    .empty-state p {
+        color: var(--text-tertiary);
+        font-size: 14px;
+        margin: 0;
+    }
+    
+    /* Pagination */
+    .mail-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px;
+        background: var(--bg-secondary);
+        border-top: 1px solid var(--border-color);
+    }
+    
+    .pagination-info {
+        color: var(--text-secondary);
+        font-size: 14px;
+    }
+    
+    .pagination-controls {
+        display: flex;
+        gap: 8px;
+    }
+    
+    .pagination-btn {
+        padding: 8px 12px;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius);
+        color: var(--text-primary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 14px;
+    }
+    
+    .pagination-btn:hover:not(:disabled) {
+        background: var(--accent-primary);
+        color: white;
+        transform: translateY(-2px);
+    }
+    
+    .pagination-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+    
+    /* Loading State */
+    .loading-skeleton {
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .skeleton {
+        background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--bg-quaternary) 50%, var(--bg-tertiary) 75%);
+        background-size: 200% 100%;
+        animation: loading 1.5s infinite;
+        border-radius: 4px;
+        height: 16px;
+        margin-bottom: 8px;
+    }
+    
+    @keyframes loading {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Toolbar -->
+<div class="mail-toolbar">
+    <input type="checkbox" class="toolbar-checkbox" id="select-all" title="Select all emails">
+    
+    <div class="toolbar-actions">
+        <button class="toolbar-btn" onclick="refreshInbox()" data-tippy-content="Refresh">
+            <i class="fas fa-sync-alt"></i>
+        </button>
+        <button class="toolbar-btn danger" onclick="bulkDelete()" data-tippy-content="Delete selected">
+            <i class="fas fa-trash"></i>
+        </button>
+        <button class="toolbar-btn" onclick="markAsRead()" data-tippy-content="Mark as read">
+            <i class="fas fa-envelope-open"></i>
+        </button>
+        <button class="toolbar-btn" onclick="markAsUnread()" data-tippy-content="Mark as unread">
+            <i class="fas fa-envelope"></i>
+        </button>
+    </div>
+    
+    <div class="filter-tabs">
+        <button class="filter-tab {% if not request.GET.filter %}active{% endif %}" onclick="filterEmails('')">
+            All
+        </button>
+        <button class="filter-tab {% if request.GET.filter == 'unread' %}active{% endif %}" onclick="filterEmails('unread')">
+            Unread
+        </button>
+        <button class="filter-tab {% if request.GET.filter == 'starred' %}active{% endif %}" onclick="filterEmails('starred')">
+            Starred
+        </button>
+    </div>
+</div>
+
+<!-- Mail List -->
+<div class="mail-list-container" id="mail-list">
+    {% if emails %}
+        {% for email in emails %}
+        <a href="{% url 'babamail:view_email' email.message_id %}" 
+           class="email-row {% if not email.is_read %}unread{% endif %}"
+           data-email-id="{{ email.message_id }}"
+           onclick="return handleEmailClick(event, this)">
+            
+            <div class="email-checkbox-cell">
+                <input type="checkbox" 
+                       class="email-checkbox" 
+                       data-email-id="{{ email.message_id }}"
+                       onclick="event.stopPropagation();">
+            </div>
+            
+            <div class="email-star {% if email.is_starred %}starred{% endif %}" 
+                 onclick="event.preventDefault(); event.stopPropagation(); toggleStar('{{ email.message_id }}', this);"
+                 data-tippy-content="{% if email.is_starred %}Remove star{% else %}Add star{% endif %}">
+                <i class="{% if email.is_starred %}fas{% else %}far{% endif %} fa-star"></i>
+            </div>
+            
+            <div class="email-sender">
+                {{ email.sender.username }}
+            </div>
+            
+            <div class="email-subject-area">
+                {% if email.is_important %}
+                <span class="email-important" data-tippy-content="Important">
+                    <i class="fas fa-exclamation-circle"></i>
+                </span>
+                {% endif %}
+                
+                <span class="email-subject">
+                    {{ email.subject|default:"(No subject)" }}
+                </span>
+                
+                <span class="email-snippet">
+                    - {{ email.body|truncatewords:15|striptags }}
+                </span>
+                
+                {% if email.attachments.count %}
+                <span class="email-attachment-icon" data-tippy-content="{{ email.attachments.count }} attachment{{ email.attachments.count|pluralize }}">
+                    <i class="fas fa-paperclip"></i>
+                </span>
+                {% endif %}
+            </div>
+            
+            <div class="email-date">
+                {% if email.created_at.date == today %}
+                    {{ email.created_at|date:"g:i A" }}
+                {% elif email.created_at.year == today.year %}
+                    {{ email.created_at|date:"M j" }}
+                {% else %}
+                    {{ email.created_at|date:"M j, Y" }}
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+            </svg>
+            <h3>{% if search_query %}No matching emails{% else %}Your inbox is empty{% endif %}</h3>
+            <p>{% if search_query %}Try a different search term{% else %}When you receive emails, they'll appear here{% endif %}</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Pagination -->
+{% if emails.has_other_pages %}
+<div class="mail-pagination">
+    <div class="pagination-info">
+        {{ emails.start_index }}-{{ emails.end_index }} of {{ emails.paginator.count }}
+    </div>
+    
+    <div class="pagination-controls">
+        <button class="pagination-btn" 
+                {% if not emails.has_previous %}disabled{% endif %}
+                onclick="goToPage(1)">
+            <i class="fas fa-angle-double-left"></i>
+        </button>
+        <button class="pagination-btn" 
+                {% if not emails.has_previous %}disabled{% endif %}
+                onclick="goToPage({{ emails.previous_page_number }})">
+            <i class="fas fa-angle-left"></i> Previous
+        </button>
+        <span class="pagination-info">Page {{ emails.number }} of {{ emails.paginator.num_pages }}</span>
+        <button class="pagination-btn" 
+                {% if not emails.has_next %}disabled{% endif %}
+                onclick="goToPage({{ emails.next_page_number }})">
+            Next <i class="fas fa-angle-right"></i>
+        </button>
+        <button class="pagination-btn" 
+                {% if not emails.has_next %}disabled{% endif %}
+                onclick="goToPage({{ emails.paginator.num_pages }})">
+            <i class="fas fa-angle-double-right"></i>
+        </button>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize Tippy.js tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    tippy('[data-tippy-content]', {
+        theme: 'dark',
+        animation: 'scale',
+        duration: [200, 150]
+    });
+    
+    // Animate email rows on load
+    anime({
+        targets: '.email-row',
+        translateX: [-50, 0],
+        opacity: [0, 1],
+        delay: anime.stagger(30),
+        easing: 'easeOutCubic',
+        duration: 400
+    });
+});
+
+// Select all functionality
+document.getElementById('select-all').addEventListener('change', function() {
+    const checkboxes = document.querySelectorAll('.email-checkbox');
+    checkboxes.forEach(cb => cb.checked = this.checked);
+});
+
+// Handle email click
+function handleEmailClick(event, element) {
+    // Allow normal navigation
+    return true;
+}
+
+// Toggle star
+function toggleStar(messageId, element) {
+    const isStarred = element.classList.contains('starred');
+    const icon = element.querySelector('i');
+    
+    fetch('/babamail/api/star/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            message_id: messageId,
+            is_starred: !isStarred
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Animate star toggle
+            anime({
+                targets: element,
+                scale: [1, 1.3, 1],
+                rotate: [0, 360],
+                duration: 500,
+                easing: 'easeInOutQuad'
+            });
+            
+            if (isStarred) {
+                element.classList.remove('starred');
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+            } else {
+                element.classList.add('starred');
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+            }
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+// Filter emails
+function filterEmails(filter) {
+    const url = new URL(window.location);
+    if (filter) {
+        url.searchParams.set('filter', filter);
+    } else {
+        url.searchParams.delete('filter');
+    }
+    window.location.href = url.toString();
+}
+
+// Pagination
+function goToPage(page) {
+    const url = new URL(window.location);
+    url.searchParams.set('page', page);
+    window.location.href = url.toString();
+}
+
+// Refresh inbox
+function refreshInbox() {
+    const refreshBtn = event.target.closest('.toolbar-btn');
+    const icon = refreshBtn.querySelector('i');
+    
+    anime({
+        targets: icon,
+        rotate: 360,
+        duration: 500,
+        easing: 'easeInOutQuad',
+        complete: () => {
+            window.location.reload();
+        }
+    });
+}
+
+// Bulk delete
+function bulkDelete() {
+    const selected = Array.from(document.querySelectorAll('.email-checkbox:checked'))
+        .map(cb => cb.dataset.emailId);
+    
+    if (selected.length === 0) {
+        alert('Please select emails to delete');
+        return;
+    }
+    
+    if (!confirm(`Delete ${selected.length} email(s)?`)) return;
+    
+    fetch('/babamail/api/bulk-delete/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ message_ids: selected })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Animate deletion
+            selected.forEach(id => {
+                const row = document.querySelector(`[data-email-id="${id}"]`);
+                if (row) {
+                    anime({
+                        targets: row,
+                        opacity: [1, 0],
+                        translateX: [0, -100],
+                        duration: 300,
+                        easing: 'easeInCubic',
+                        complete: () => row.remove()
+                    });
+                }
+            });
+            
+            setTimeout(() => window.location.reload(), 400);
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+// Mark as read/unread
+function markAsRead() {
+    bulkAction('mark-read');
+}
+
+function markAsUnread() {
+    bulkAction('mark-unread');
+}
+
+function bulkAction(action) {
+    const selected = Array.from(document.querySelectorAll('.email-checkbox:checked'))
+        .map(cb => cb.dataset.emailId);
+    
+    if (selected.length === 0) {
+        alert('Please select emails');
+        return;
+    }
+    
+    fetch(`/babamail/api/${action}/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ message_ids: selected })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            setTimeout(() => window.location.reload(), 200);
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+// Get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

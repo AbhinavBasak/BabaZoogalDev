@@ -1,0 +1,163 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Account Settings{% endblock %}
+
+{% block account_content %}
+<div class="account-card" style="margin-bottom: var(--spacing-2xl);">
+    <div class="account-header" style="margin-bottom: var(--spacing-2xl);">
+        <div class="account-logo">⚙️</div>
+        <h1 class="account-title">Account controls</h1>
+        <p class="account-subtitle">Manage preferences, security, and storage across BabaZoogal.</p>
+    </div>
+
+    {% if messages %}
+        <div class="form-grid" style="margin-bottom: var(--spacing-xl);">
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% else %}info{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" class="form-grid" style="margin-bottom: var(--spacing-2xl);" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_preferences">
+
+        <div class="section-title" style="grid-column: 1 / -1;">Notifications & privacy</div>
+
+        <label class="form-group" style="flex-direction: row; align-items: center; gap: var(--spacing-md);">
+            <input type="checkbox" name="email_notifications" {% if profile.email_notifications %}checked{% endif %}>
+            <div>
+                <div style="color: var(--text-primary); font-weight: 500;">Email notifications</div>
+                <div style="color: var(--text-muted); font-size: 13px;">Get alerts when new BabaMail messages arrive.</div>
+            </div>
+        </label>
+
+        <label class="form-group" style="flex-direction: row; align-items: center; gap: var(--spacing-md);">
+            <input type="checkbox" name="storage_notifications" {% if profile.storage_notifications %}checked{% endif %}>
+            <div>
+                <div style="color: var(--text-primary); font-weight: 500;">Storage notifications</div>
+                <div style="color: var(--text-muted); font-size: 13px;">Warn me when I'm near my BabaMegh storage limit.</div>
+            </div>
+        </label>
+
+        <label class="form-group" style="flex-direction: row; align-items: center; gap: var(--spacing-md);">
+            <input type="checkbox" name="search_history_enabled" {% if profile.search_history_enabled %}checked{% endif %}>
+            <div>
+                <div style="color: var(--text-primary); font-weight: 500;">Search history</div>
+                <div style="color: var(--text-muted); font-size: 13px;">Allow BabaZoogal Search to personalize results using your history.</div>
+            </div>
+        </label>
+
+        <div class="form-actions" style="grid-column: 1 / -1; justify-content: flex-start;">
+            <button type="submit" class="btn btn-primary">Save preferences</button>
+        </div>
+    </form>
+
+    <form method="post" class="form-grid" style="margin-bottom: var(--spacing-2xl);" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="change_password">
+
+        <div class="section-title" style="grid-column: 1 / -1;">Change password</div>
+
+        {% for field in password_form %}
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                {{ field.as_widget(attrs={
+                    'class': 'form-input',
+                    'placeholder': field.help_text|default:'••••••••'
+                }) }}
+                {% if field.errors %}
+                    <div class="alert alert-error" style="margin-top: var(--spacing-sm);">
+                        {{ field.errors|join:', ' }}
+                    </div>
+                {% endif %}
+                {% if field.help_text %}
+                    <small style="color: var(--text-muted);">{{ field.help_text|safe }}</small>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div class="form-actions" style="grid-column: 1 / -1; justify-content: flex-start;">
+            <button type="submit" class="btn btn-secondary">Update password</button>
+        </div>
+    </form>
+
+    <div class="section-title">Account snapshot</div>
+    <div class="metric-card" style="margin-bottom: var(--spacing-xl);">
+        <div style="display: grid; gap: var(--spacing-md);">
+            <div style="display: flex; justify-content: space-between;">
+                <span class="metric-label">Username</span>
+                <span class="metric-value" style="font-size: 18px;">{{ user.username }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span class="metric-label">BabaMail address</span>
+                <span style="color: var(--text-secondary); font-weight: 500;">{{ user.username }}@babazoogal.local</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span class="metric-label">Member since</span>
+                <span style="color: var(--text-secondary);">{{ user.date_joined|date:"F j, Y" }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span class="metric-label">Last login</span>
+                <span style="color: var(--text-secondary);">{{ user.last_login|date:"F j, Y · g:i A" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">Storage usage</div>
+    <div class="metric-card" style="margin-bottom: var(--spacing-xl);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-secondary);">Used storage</span>
+            <span style="color: var(--text-primary); font-weight: 600;">{{ profile.storage_used|filesizeformat }} / {{ profile.storage_quota|filesizeformat }}</span>
+        </div>
+        <div class="storage-meter" style="--storage-fill: {{ profile.get_storage_percentage|default:0 }}%; margin-top: var(--spacing-md);">
+            <div class="storage-meter__fill"></div>
+        </div>
+        <p style="color: var(--text-muted); font-size: 13px; margin-top: var(--spacing-md);">
+            You're using {{ profile.get_storage_percentage }}% of your allocated BabaMegh storage.
+        </p>
+    </div>
+
+    <div class="section-title" style="color: #ff8a80;">Danger zone</div>
+    <div class="metric-card" style="border-color: rgba(244, 67, 54, 0.4); background: rgba(244, 67, 54, 0.08);">
+        <p style="color: rgba(255, 205, 210, 0.9); font-size: 14px;">
+            Deleting your account permanently removes BabaMail, BabaMegh, and search data.
+            Export anything important before continuing.
+        </p>
+        <div class="form-actions" style="justify-content: flex-start;">
+            <a class="btn btn-secondary" href="{% url 'accounts:logout' %}">Log out safely</a>
+            <button type="button" class="btn btn-danger" id="delete-account-btn">Delete account</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const deleteBtn = document.getElementById('delete-account-btn');
+    if (!deleteBtn) return;
+
+    deleteBtn.addEventListener('click', async () => {
+        if (!confirm('Are you sure you want to permanently delete your account? This cannot be undone.')) {
+            return;
+        }
+
+        const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        const response = await fetch('{% url "accounts:delete_account" %}', {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': csrfInput ? csrfInput.value : ''
+            }
+        });
+
+        const result = await response.json();
+        if (result.success) {
+            window.location.href = '{% url "search:index" %}';
+        } else {
+            alert(result.message || 'Something went wrong.');
+        }
+    });
+});
+</script>
+{% endblock %}

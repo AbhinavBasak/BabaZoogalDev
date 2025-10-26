@@ -1,0 +1,95 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Account Dashboard{% endblock %}
+
+{% block account_content %}
+<div class="account-card" style="margin-bottom: var(--spacing-2xl);">
+    <div style="display: flex; flex-wrap: wrap; gap: var(--spacing-xl); align-items: center;">
+        {% if profile.avatar %}
+            <img src="{{ profile.avatar.url }}" alt="Avatar" class="user-avatar" style="width: 88px; height: 88px;">
+        {% else %}
+            <div class="user-avatar" style="width: 88px; height: 88px; font-size: 34px;">
+                {{ user.username|slice:":1"|upper }}
+            </div>
+        {% endif %}
+
+        <div style="flex: 1 1 260px;">
+            <h1 class="account-title" style="text-align: left; margin-bottom: var(--spacing-xs);">Hi, {{ user.username }} ✨</h1>
+            <p class="account-subtitle" style="text-align: left;">
+                {{ user.email|default:user.username }}@babazoogal.local · Member since {{ user.date_joined|date:"M Y" }}
+            </p>
+        </div>
+
+        <div class="form-actions" style="margin: 0;">
+            <a class="btn btn-secondary" href="{% url 'search:index' %}">Explore search</a>
+            <a class="btn btn-primary" href="{% url 'accounts:profile' %}">Edit profile</a>
+        </div>
+    </div>
+</div>
+
+<div class="account-metrics">
+    <div class="metric-card">
+        <span class="metric-label">Storage used</span>
+        <span class="metric-value">{{ profile.storage_used|filesizeformat }}</span>
+        <div class="metric-footer">{{ profile.get_storage_percentage }}% of {{ profile.storage_quota|filesizeformat }}</div>
+        <div class="storage-meter" style="--storage-fill: {{ profile.get_storage_percentage|default:0 }}%; margin-top: var(--spacing-md);">
+            <div class="storage-meter__fill"></div>
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Unread emails</span>
+        <span class="metric-value">{{ unread_emails }}</span>
+        <div class="metric-footer">{{ total_emails }} total messages</div>
+        <a class="subtle-link" style="margin-top: auto;" href="{% url 'babamail:inbox' %}">Open BabaMail →</a>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Files in BabaMegh</span>
+        <span class="metric-value">{{ file_count }}</span>
+        <div class="metric-footer">{{ folder_count }} folders synced</div>
+        <a class="subtle-link" style="margin-top: auto;" href="{% url 'babamegh:home' %}">Open BabaMegh →</a>
+    </div>
+
+    {% if file_types %}
+    <div class="metric-card">
+        <span class="metric-label">File distribution</span>
+        <ul style="list-style: none; padding: 0; margin: 0; display: grid; gap: var(--spacing-sm);">
+            {% for label, count in file_types.items %}
+                <li style="display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 14px;">
+                    <span>{{ label|default:"Unknown" }}</span>
+                    <span>{{ count }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<div class="account-card" style="margin-top: var(--spacing-2xl);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-lg);">
+        <h2 class="section-title" style="margin: 0;">Recent activity</h2>
+        <a class="subtle-link" href="{% url 'accounts:activity_log' %}">View full log</a>
+    </div>
+
+    {% if recent_activities %}
+        <div style="display: grid; gap: var(--spacing-md);">
+            {% for activity in recent_activities %}
+                <div style="display: flex; gap: var(--spacing-md); padding: var(--spacing-md); border-radius: 12px; background: rgba(15, 16, 21, 0.65);">
+                    <div class="user-avatar" style="width: 48px; height: 48px; font-size: 20px;">
+                        {% if activity.activity_type == 'login' %}🔐{% elif activity.activity_type == 'email_sent' %}📤{% elif activity.activity_type == 'file_upload' %}�{% elif activity.activity_type == 'search' %}🔍{% else %}📝{% endif %}
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="color: var(--text-primary); font-size: 15px; font-weight: 500;">{{ activity.description }}</div>
+                        <div style="color: var(--text-muted); font-size: 13px;">{{ activity.created_at|timesince }} ago</div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="text-align: center; color: var(--text-muted); padding: var(--spacing-xl);">
+            No recent activity yet. Start exploring BabaMail, BabaMegh, or search to see insights here.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

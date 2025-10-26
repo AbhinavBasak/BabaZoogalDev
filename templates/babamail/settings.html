@@ -1,0 +1,124 @@
+{% extends 'babamail/base.html' %}
+
+{% block title %}Settings - BabaMail{% endblock %}
+
+{% block content %}
+<div class="mail-header">
+    <h2 style="color: white; margin: 0; font-size: 20px;">Email Settings</h2>
+</div>
+
+<div style="max-width: 900px; margin: 40px auto; padding: 0 24px;">
+    <form method="post" style="background: rgba(30, 30, 35, 0.95); border-radius: 12px; overflow: hidden; border: 1px solid rgba(76, 175, 80, 0.3);">
+        {% csrf_token %}
+        
+        <div style="padding: 24px; border-bottom: 1px solid rgba(76, 175, 80, 0.2);">
+            <h3 style="color: white; margin: 0 0 8px 0; font-size: 18px;">Email Account</h3>
+            <p style="color: rgba(255, 255, 255, 0.5); font-size: 14px; margin: 0;">
+                Your email address: <strong style="color: #4CAF50;">{{ email_account.email_address }}</strong>
+            </p>
+        </div>
+        
+        <div style="padding: 24px; border-bottom: 1px solid rgba(76, 175, 80, 0.2);">
+            <h3 style="color: white; margin: 0 0 16px 0; font-size: 18px;">Email Signature</h3>
+            <textarea 
+                name="signature" 
+                rows="5"
+                placeholder="Your email signature..."
+                style="width: 100%; padding: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(76, 175, 80, 0.3); border-radius: 6px; color: white; font-size: 14px; font-family: inherit; resize: vertical;"
+            >{{ email_account.signature }}</textarea>
+            <p style="color: rgba(255, 255, 255, 0.5); font-size: 13px; margin: 8px 0 0 0;">
+                This signature will be automatically added to your outgoing emails.
+            </p>
+        </div>
+        
+        <div style="padding: 24px; border-bottom: 1px solid rgba(76, 175, 80, 0.2);">
+            <h3 style="color: white; margin: 0 0 16px 0; font-size: 18px;">Auto Reply</h3>
+            
+            <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; margin-bottom: 16px;">
+                <input 
+                    type="checkbox" 
+                    name="auto_reply_enabled" 
+                    {% if email_account.auto_reply_enabled %}checked{% endif %}
+                    style="width: 20px; height: 20px; cursor: pointer;"
+                >
+                <span style="color: white; font-size: 14px;">Enable automatic reply</span>
+            </label>
+            
+            <textarea 
+                name="auto_reply_message" 
+                rows="4"
+                placeholder="Your automatic reply message..."
+                style="width: 100%; padding: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(76, 175, 80, 0.3); border-radius: 6px; color: white; font-size: 14px; font-family: inherit; resize: vertical;"
+            >{{ email_account.auto_reply_message }}</textarea>
+            <p style="color: rgba(255, 255, 255, 0.5); font-size: 13px; margin: 8px 0 0 0;">
+                This message will be automatically sent in response to incoming emails.
+            </p>
+        </div>
+        
+        <div style="padding: 24px;">
+            <button 
+                type="submit" 
+                style="padding: 12px 32px; background: linear-gradient(135deg, #4CAF50, #45a049); color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;"
+            >
+                💾 Save Settings
+            </button>
+        </div>
+    </form>
+    
+    <!-- Labels Section -->
+    <div style="background: rgba(30, 30, 35, 0.95); border-radius: 12px; overflow: hidden; border: 1px solid rgba(76, 175, 80, 0.3); margin-top: 24px;">
+        <div style="padding: 24px; border-bottom: 1px solid rgba(76, 175, 80, 0.2);">
+            <h3 style="color: white; margin: 0; font-size: 18px;">Labels</h3>
+        </div>
+        
+        {% if labels %}
+        <div style="padding: 24px;">
+            {% for label in labels %}
+            <div style="display: flex; align-items: center; gap: 16px; padding: 12px; background: rgba(255, 255, 255, 0.03); border-radius: 6px; margin-bottom: 8px;">
+                <div style="width: 24px; height: 24px; border-radius: 4px; background: {{ label.color }};"></div>
+                <div style="flex: 1; color: white; font-size: 14px;">{{ label.name }}</div>
+                <button style="padding: 6px 12px; background: rgba(244, 67, 54, 0.2); color: white; border: 1px solid rgba(244, 67, 54, 0.5); border-radius: 4px; font-size: 12px; cursor: pointer;">
+                    Delete
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="padding: 40px 24px; text-align: center; color: rgba(255, 255, 255, 0.5);">
+            No labels created yet
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Filters Section -->
+    <div style="background: rgba(30, 30, 35, 0.95); border-radius: 12px; overflow: hidden; border: 1px solid rgba(76, 175, 80, 0.3); margin-top: 24px;">
+        <div style="padding: 24px; border-bottom: 1px solid rgba(76, 175, 80, 0.2);">
+            <h3 style="color: white; margin: 0; font-size: 18px;">Email Filters</h3>
+        </div>
+        
+        {% if filters %}
+        <div style="padding: 24px;">
+            {% for filter in filters %}
+            <div style="padding: 16px; background: rgba(255, 255, 255, 0.03); border-radius: 6px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                    <div style="color: white; font-weight: 600; font-size: 14px;">{{ filter.name }}</div>
+                    <label style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" {% if filter.is_active %}checked{% endif %} style="width: 16px; height: 16px;">
+                        <span style="color: rgba(255, 255, 255, 0.7); font-size: 12px;">Active</span>
+                    </label>
+                </div>
+                <div style="color: rgba(255, 255, 255, 0.5); font-size: 13px;">
+                    From: {{ filter.from_address|default:"Any" }} | 
+                    Subject contains: {{ filter.subject_contains|default:"Any" }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="padding: 40px 24px; text-align: center; color: rgba(255, 255, 255, 0.5);">
+            No filters created yet
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
